@@ -1,0 +1,63 @@
+# =============================================================================
+# JivanSetu — Apache rules for the project root
+#
+# Laragon's default DirectoryIndex lists index.html ahead of index.php. There is
+# no index.html here any more, but naming the PHP screen first means a stray
+# .html dropped into this folder can never take over the home page.
+# =============================================================================
+
+DirectoryIndex index.php
+
+# .env holds the database and Gmail passwords. Apache serves unknown extensions
+# as plain text, so without this a request for /.env hands the whole file to
+# anybody who asks — the single worst thing that can happen to this project.
+# Dotfiles in general are blocked, which also covers .git and .gitignore.
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+<Files ".env">
+  Require all denied
+</Files>
+<Files ".env.example">
+  Require all denied
+</Files>
+
+# composer.json / composer.lock name the exact library versions in use, which is
+# a shopping list of known CVEs for anybody scanning. Nothing needs them served.
+<FilesMatch "^(composer\.(json|lock)|README\.md)$">
+  Require all denied
+</FilesMatch>
+
+# Every screen used to be a .html file. A bookmark, a typed URL or a link in an
+# old report still pointing at one would hit a bare Apache 404 with no hint that
+# the page simply has a new extension. Send it to the .php instead.
+#
+# The !-f guard means a real file that still exists is served normally, so this
+# can never shadow something that is actually there. 302 and not 301, because a
+# permanent redirect is cached by the browser until it is cleared by hand.
+# The target is built from REQUEST_URI, not from the rule's own capture. In a
+# per-directory .htaccess a plain "$1.php" is resolved against the filesystem
+# path, and Apache hands the browser "localhost/C:/laragon/www/..." — so the
+# match is done against the URL instead, which is right whether the project sits
+# under /jivansetu/ or at the root of the jivansetu.test vhost.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_URI} ^(.+)\.html$
+  RewriteRule ^ %1.php [R=302,L]
+</IfModule>
+
+# The schema and the seed are not pages. sql/04_demo_data.sql in particular
+# would hand a visitor 800 email addresses.
+<FilesMatch "\.sql$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Nothing here is a directory anybody should be able to browse.
+Options -Indexes

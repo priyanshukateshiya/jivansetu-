@@ -1,0 +1,11 @@
+# inc/ holds the page bootstrap, the layout and the shared blocks. None of it is
+# a screen — every file here is included by a .php in the project root and does
+# nothing useful when fetched on its own. Closed off so it cannot be probed.
+
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

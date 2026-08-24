@@ -1,0 +1,19 @@
+# The real environment file — database password, Gmail App Password. Never
+# commit it, never upload it. .env.example is the version that travels.
+.env
+
+# Installed by "composer require phpmailer/phpmailer". Recreated on the host with
+# "composer install", or just uploaded as-is if the host has no composer.
+/vendor/
+
+# Uploaded profile photos are user data, not project files. The folder and its
+# .htaccess are kept; what people put in it is not.
+/uploads/*
+!/uploads/.htaccess
+
+# Windows / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

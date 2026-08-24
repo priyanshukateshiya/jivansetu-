@@ -1,0 +1,25 @@
+# Profile photos land here. inc/profile-actions.php accepts a file only when
+# PHP's own getimagesize() agrees it is an image, and renames it to something
+# this code chose — but a folder the public can write to should never be able to
+# execute anything, whatever slipped past the check upstream.
+
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+
+# Belt and braces for a FastCGI setup, where php_flag does not exist.
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|asp|sh|html?)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .phar

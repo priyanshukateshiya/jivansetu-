@@ -1,0 +1,11 @@
+# The schema, the location tree and the demo seed. Useful at the command line
+# and to a reader of the repository; not something to serve over HTTP, since
+# 04_demo_data.sql contains every seeded account's email address.
+
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

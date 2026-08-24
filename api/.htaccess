@@ -1,0 +1,24 @@
+# =============================================================================
+#  JivanSetu — api/ folder rules
+#
+#  Everything else in here is a real endpoint the browser calls, so this folder
+#  cannot be denied wholesale the way inc/ and sql/ are. Four files in it are
+#  not endpoints though — they are includes, and config.php holds the database
+#  and Gmail credentials.
+#
+#  Fetching config.php today returns an empty body, because PHP runs it and it
+#  only returns an array. That is luck, not safety: on a host where the PHP
+#  handler is missing or misconfigured — a bad .htaccess, a failed upgrade, a
+#  suspended account serving files statically — the same request hands over the
+#  passwords in plain text. Denying them costs nothing and removes that day
+#  entirely.
+# =============================================================================
+
+<FilesMatch "^(_.*|config|env)\.php$">
+  Require all denied
+</FilesMatch>
+
+# Same reasoning as the project root: never serve a dotfile.
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>

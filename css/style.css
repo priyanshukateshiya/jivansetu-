@@ -1,0 +1,402 @@
+/* ============================================================================
+   JivanSetu — shared stylesheet
+   Every page loads this one file. Nothing here is page-specific.
+
+   Sections, in order:
+     1. tokens          — colours, fonts, radii (:root)
+     2. base            — reset, body, headings
+     3. prototype bar   — the jump bar toggled with the P key
+     4. shell           — sidebar + main layout for logged-in pages
+     5. atoms           — card, stat, btn, tag, table, form, chip, toggle…
+     6. banners
+     7. match funnel    — the signature animation
+     8. donor rows
+     9. notifications
+    10. public site     — public nav, hero, sections, steps
+    11. login/register  — the two-column auth layout
+    12. toast
+    13. overlays        — matching modal, email preview modal
+    14. profile photo
+    15. email preview
+    16. responsive
+   ========================================================================== */
+
+/* ---------- 1. tokens ---------- */
+:root{
+  --red:#961A18; --deep:#781112; --pink:#E5C6C5; --soft:#F6E4E3;
+  --bg:#FAF6F6; --card:#fff; --line:#ECDEDD; --ink:#2A1211; --mut:#8A7776;
+  --green:#1F7A45; --greenbg:#E6F4EC; --amber:#B45309; --amberbg:#FDF3DC;
+  --grey:#8A7776; --greybg:#F1ECEC;
+  --r:12px; --rs:8px; --pb:0px;
+  --display:Georgia,"Times New Roman",serif;
+  --body:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+
+  /* Both backgrounds are built from soft mesh gradients in CSS — no image files,
+     nothing to ship alongside the page. These two slots stay here in case a real
+     photo is ever wanted: point one at a file (e.g. url("../photos/hero-bg.jpg"))
+     and it layers on top of the mesh. If you do, raise the wash opacities noted
+     next to `.hero.home` and `.login .l::after` so the text stays readable.
+     NOTE: paths are relative to THIS file (css/), so they start with ../ */
+  --hero-photo:url("../photos/hero-bg.jpg");   /* home banner — red fades over it */
+  --auth-photo:none;                           /* red panel on login / register */
+  --auth-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 900'%3E%3Cg opacity='0.22' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M880 210c0 0 168 186 168 292a168 168 0 1 1-336 0c0-106 168-292 168-292z'/%3E%3Cpath d='M880 330c0 0 92 106 92 172a92 92 0 0 1-92 92' opacity='.55'/%3E%3Cpath d='M40 640h150l38-98 52 196 44-132 32 66h150' stroke-width='4'/%3E%3Ccircle cx='150' cy='170' r='9'/%3E%3Ccircle cx='392' cy='108' r='9'/%3E%3Ccircle cx='300' cy='330' r='9'/%3E%3Ccircle cx='560' cy='262' r='9'/%3E%3Ccircle cx='118' cy='412' r='9'/%3E%3Ccircle cx='470' cy='470' r='9'/%3E%3Cg opacity='.45'%3E%3Cpath d='M150 170 392 108M150 170 300 330M392 108 560 262M300 330 118 412M300 330 470 470M560 262 470 470'/%3E%3C/g%3E%3Ccircle cx='300' cy='760' r='9'/%3E%3Ccircle cx='520' cy='820' r='9'/%3E%3Ccircle cx='740' cy='752' r='9'/%3E%3Cg opacity='.45'%3E%3Cpath d='M300 760 520 820M520 820 740 752'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- 2. base ---------- */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--body);
+  font-size:15px; line-height:1.5; padding-top:var(--pb);
+}
+h1,h2,h3,h4{font-family:var(--display); margin:0; font-weight:700; letter-spacing:-.01em}
+a{color:inherit}
+button{font:inherit; cursor:pointer}
+:focus-visible{outline:3px solid var(--red); outline-offset:2px; border-radius:4px}
+
+/* ---------- 3. prototype chrome ---------- */
+body.pb{--pb:46px}
+.protobar{
+  display:none;
+  position:fixed; left:0; right:0; top:0; z-index:90;
+  background:var(--deep); color:#fff; align-items:center; gap:10px;
+  padding:9px 16px; overflow-x:auto; box-shadow:0 4px 18px rgba(0,0,0,.18);
+}
+body.pb .protobar{display:flex}
+.protobar b{font-family:var(--display); font-size:14px; margin-right:6px; white-space:nowrap}
+.protobar .grp{display:flex; gap:6px}
+.protobar .sep{width:1px;height:22px;background:#ffffff33;flex:0 0 1px;margin:0 6px}
+.pill{
+  border:1px solid #ffffff40; background:transparent; color:#F3D3D2;
+  border-radius:999px; padding:5px 12px; font-size:12px; white-space:nowrap;
+}
+.pill:hover{background:#ffffff1a; color:#fff}
+.pill[aria-current="true"]{background:#fff; color:var(--deep); border-color:#fff; font-weight:600}
+
+/* ---------- 4. shell ----------
+   In the old single-file build every screen was a hidden .screen and one of them
+   got .on. Now each screen is its own .html file, so .screen is simply the page
+   body wrapper — always visible, with the same fade-in it always had. */
+.screen{display:block; animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.shell{display:grid; grid-template-columns:248px 1fr; min-height:calc(100vh - var(--pb))}
+.side{background:var(--red); color:#fff; padding:22px 16px; position:sticky; top:var(--pb); height:calc(100vh - var(--pb))}
+.brand{display:flex; align-items:center; gap:9px; padding:0 8px 18px}
+.brand .n{font-family:var(--display); font-size:19px; font-weight:700}
+.role{font-size:11px; letter-spacing:.14em; color:#F0C9C8; padding:0 8px 10px; font-weight:700}
+.nav{display:flex; flex-direction:column; gap:2px}
+.nav button{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  background:transparent; border:0; color:#EBC7C6; padding:11px 12px;
+  border-radius:10px; font-size:14px;
+}
+.nav button:hover{background:#ffffff1f; color:#fff}
+.nav button[aria-current="true"]{background:#ffffff29; color:#fff; font-weight:600}
+.nav .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.75}
+.who{position:absolute; left:16px; right:16px; bottom:22px; border-top:1px solid #ffffff33; padding-top:14px;
+     display:flex; align-items:center; gap:10px; font-size:13px}
+.main{padding:0 0 40px}
+.top{
+  background:#fff; border-bottom:1px solid var(--line); padding:18px 32px;
+  display:flex; align-items:center; gap:16px; position:sticky; top:var(--pb); z-index:20;
+}
+.top .t{flex:1}
+.top h2{font-size:21px}
+.top p{margin:2px 0 0; font-size:12.5px; color:var(--mut)}
+.wrap{padding:24px 32px; display:flex; flex-direction:column; gap:20px}
+
+/* ---------- 5. atoms ---------- */
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px}
+.card h3{font-size:17px; margin-bottom:4px}
+.sub{font-size:12.5px; color:var(--mut)}
+.grid{display:grid; gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+.split{display:grid; grid-template-columns:1fr 320px; gap:16px; align-items:start}
+
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;border-left:4px solid var(--red)}
+.stat .v{font-family:var(--display); font-size:30px; font-weight:700; color:var(--red); line-height:1.1}
+.stat .l{font-size:12px; color:var(--mut); font-weight:600; margin-top:4px}
+.stat.ok{border-left-color:var(--green)} .stat.ok .v{color:var(--green)}
+.stat.wait{border-left-color:var(--amber)} .stat.wait .v{color:var(--amber)}
+.stat.mute{border-left-color:#C9BDBC} .stat.mute .v{color:var(--mut)}
+
+.btn{border:0;border-radius:var(--rs);padding:11px 18px;background:var(--red);color:#fff;font-weight:600;font-size:14px}
+.btn:hover{background:var(--deep)}
+.btn.ghost{background:#fff;color:var(--red);border:1px solid var(--red)}
+.btn.ghost:hover{background:var(--soft)}
+.btn.quiet{background:#fff;color:var(--mut);border:1px solid var(--line)}
+.btn.quiet:hover{background:var(--greybg)}
+.btn.sm{padding:8px 14px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+.tag{display:inline-block;border-radius:999px;padding:4px 12px;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+.tag.red{background:var(--red);color:#fff}
+.tag.soft{background:var(--soft);color:var(--red)}
+.tag.ok{background:var(--greenbg);color:var(--green)}
+.tag.wait{background:var(--amberbg);color:var(--amber)}
+.tag.mute{background:var(--greybg);color:var(--mut)}
+
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;letter-spacing:.06em;color:var(--mut);text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:13px 8px;border-bottom:1px solid var(--line);font-size:13.5px}
+tr:last-child td{border-bottom:0}
+.who-name{font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+
+label.f{display:block;font-size:11.5px;letter-spacing:.05em;color:var(--mut);font-weight:700;margin:0 0 6px}
+input,select{
+  width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:var(--rs);
+  font:inherit;font-size:14px;background:#fff;color:var(--ink)
+}
+input:focus,select:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px #961a1820}
+select:disabled{background:var(--greybg);color:var(--mut);cursor:progress}
+.row{display:grid;gap:14px}
+.r2{grid-template-columns:1fr 1fr} .r3{grid-template-columns:1fr 1fr 1fr}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+/* 8 groups have to sit on one line inside the 560px register card */
+.chip{border:1px solid var(--line);background:#fff;border-radius:var(--rs);padding:10px 0;width:56px;text-align:center;font-weight:700;font-size:14px;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--red);color:#fff;border-color:var(--red)}
+.urg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.urg button{text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.urg button[aria-pressed="true"]{background:var(--soft);border:2px solid var(--red)}
+.urg .u{font-weight:700;font-size:14.5px;color:var(--ink)}
+.urg .s{font-size:11.5px;color:var(--mut)}
+.urg.two{grid-template-columns:1fr 1fr}
+
+input[type="checkbox"]{width:16px;height:16px;padding:0;accent-color:var(--red);flex:0 0 16px}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--mut);line-height:1.5}
+.consent input{margin-top:2px}
+.err{display:none;font-size:12.5px;color:var(--red);background:var(--soft);border:1px solid #E7CFCE;
+     border-radius:var(--rs);padding:10px 13px;margin-top:16px}
+.err.on{display:block}
+.okmsg{display:none;font-size:12.5px;color:var(--green);background:var(--greenbg);border:1px solid #BFE3CE;
+       border-radius:var(--rs);padding:10px 13px;margin:0 0 18px}
+.okmsg.on{display:block}
+.okmsg.bad{color:var(--red);background:var(--soft);border-color:#E7CFCE}
+.hint{font-size:11.5px;color:var(--mut);margin-top:6px}
+.swap{text-align:center;font-size:13px;color:var(--mut);margin-top:18px}
+.swap button{background:none;border:0;color:var(--red);font:inherit;font-weight:700;text-decoration:underline;padding:0}
+
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--soft);color:var(--red);
+        display:grid;place-items:center;font-weight:700;font-size:13px;flex:0 0 38px}
+.bell{position:relative;width:40px;height:40px;border-radius:50%;background:var(--soft);border:0;display:grid;place-items:center;font-size:16px}
+.bell .cnt{position:absolute;top:-2px;right:-2px;min-width:19px;height:19px;border-radius:999px;background:var(--red);
+           color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+
+.toggle{width:58px;height:31px;border-radius:999px;background:var(--green);border:0;position:relative;transition:background .2s}
+.toggle .k{position:absolute;top:3px;left:30px;width:25px;height:25px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle[aria-pressed="false"]{background:#C9BDBC}
+.toggle[aria-pressed="false"] .k{left:3px}
+
+/* ---------- 6. banners ---------- */
+.banner{border-radius:var(--r);padding:20px 24px;display:flex;gap:18px;align-items:center}
+.banner.locked{background:var(--red);color:#fff}
+.banner.free{background:var(--greenbg);border:1px solid #BFE3CE;color:var(--ink)}
+.banner .ic{width:56px;height:56px;border-radius:50%;background:#ffffff29;display:grid;place-items:center;font-size:24px;flex:0 0 56px}
+.banner h3{font-size:20px}
+.banner .m{font-size:13.5px;opacity:.92;margin-top:3px}
+.bar{height:11px;border-radius:999px;background:#ffffff40;overflow:hidden;width:220px}
+.bar i{display:block;height:100%;background:#fff;border-radius:999px}
+
+/* ---------- 7. signature: match funnel ---------- */
+.funnel{display:flex;flex-direction:column;gap:14px}
+.fstep{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start;opacity:.25;transition:opacity .35s}
+.fstep.live{opacity:1}
+.fstep .no{width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--red);
+           display:grid;place-items:center;font-size:12px;font-weight:700}
+.fstep.live .no{background:var(--red);color:#fff}
+.fstep .lab{font-size:12.5px;color:var(--mut);font-weight:600}
+.fstep .track{height:26px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:6px;position:relative}
+.fstep .fill{height:100%;background:var(--red);border-radius:6px;width:0;transition:width .55s cubic-bezier(.4,0,.2,1)}
+.fstep .cnt{position:absolute;inset:0;display:flex;align-items:center;padding-left:10px;
+            font-size:12.5px;font-weight:700;color:var(--ink);mix-blend-mode:normal}
+.fstep.live .cnt{color:#fff}
+.fstep:first-child .cnt{color:var(--ink)}
+.funnel-out{margin-top:4px;padding:14px 16px;border-radius:10px;background:var(--soft);font-size:13px}
+.funnel-out b{font-family:var(--display);font-size:22px;color:var(--red);display:block}
+
+/* ---------- 8. donor rows ---------- */
+.drow{display:grid;grid-template-columns:44px 1fr 78px 108px 1fr 104px;gap:14px;align-items:center;
+      border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:#fff}
+.drow + .drow{margin-top:10px}
+.drow .nm{font-weight:700;font-size:14.5px}
+.drow .mt{font-size:11.5px;color:var(--mut)}
+.drow .bg{width:38px;height:38px;border-radius:50%;background:var(--soft);color:var(--red);
+          display:grid;place-items:center;font-weight:700;font-size:12.5px}
+.hidden-c{color:var(--mut);font-size:12.5px}
+
+/* ---------- 9. notifications ---------- */
+.ncard{border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:18px 20px;
+       display:grid;grid-template-columns:1fr 290px;gap:18px;align-items:center}
+.ncard.unread{border:2px solid var(--red)}
+.ncard + .ncard{margin-top:14px}
+.ncard h4{font-size:18px;margin:10px 0 4px}
+.ncard .meta{font-size:13px;color:var(--mut)}
+.ncard .who2{font-size:11.5px;color:var(--mut);opacity:.85;margin-top:6px}
+.nact{display:flex;gap:10px;justify-content:flex-end}
+.done{background:var(--greenbg);border:1px solid #BFE3CE;border-radius:10px;padding:12px 14px;font-size:13px}
+
+/* ---------- 10. public site ---------- */
+.pnav{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:28px;padding:16px 40px;position:sticky;top:var(--pb);z-index:20}
+.pnav .n{font-family:var(--display);font-size:20px;font-weight:700;color:var(--red);margin-right:20px}
+.pnav a{font-size:14px;color:var(--mut);text-decoration:none;font-weight:600}
+.pnav a.on{color:var(--red)}
+.pnav .sp{flex:1}
+/* every hero shares the warm wash; the home hero adds the pattern and pulse on top */
+.hero{
+  padding:64px 40px 56px;position:relative;overflow:hidden;
+  border-bottom:1px solid #EFD9D7;
+  background:
+    radial-gradient(820px 380px at 10% -20%, #FFF4F2 0%, rgba(255,244,242,0) 62%),
+    radial-gradient(640px 460px at 92% 30%, #F0CBC9 0%, rgba(240,203,201,0) 64%),
+    linear-gradient(158deg, #FCF0EF 0%, var(--soft) 46%, #F2D6D4 100%);
+}
+.hero h1{font-size:46px;color:var(--red);line-height:1.08;max-width:15ch}
+.hero p{font-size:16.5px;max-width:58ch;margin:16px 0 0}
+.hero .cta{display:flex;gap:12px;margin-top:26px}
+.hero .fine{margin-top:22px;font-size:13px;color:var(--mut)}
+.hero .art{position:absolute;right:60px;top:50%;transform:translateY(-50%);width:250px;opacity:.95;z-index:1}
+.hero h1,.hero p,.hero .cta,.hero .fine{position:relative;z-index:1}
+
+/* --- home hero only --- */
+/* A deep red band, the same family as the login panel: three soft washes over
+   the brand red so it has depth instead of reading as one flat block.
+   Everything on top flips to white — headline, drop, pulse, buttons.
+   (If --hero-photo is ever set it layers under the washes; raise their
+   opacities a little so the white type keeps its contrast.) */
+.hero.home{
+  padding:86px 40px 78px;
+  border-bottom:0;
+  background:
+    /* solid red where the headline sits, clearing to the right so the photo shows */
+    linear-gradient(90deg,
+      rgba(88,10,10,.97)  0%,
+      rgba(104,14,13,.95) 26%,
+      rgba(126,19,17,.80) 44%,
+      rgba(146,25,23,.46) 62%,
+      rgba(150,26,24,.22) 82%,
+      rgba(150,26,24,.14) 100%),
+    /* a little colour depth in the corners, over the photo */
+    radial-gradient(760px 520px at 96% 100%, rgba(52,4,4,.52) 0%, rgba(52,4,4,0) 64%),
+    var(--hero-photo) center 42%/cover no-repeat,
+    var(--red);
+}
+.hero.home h1{color:#fff}
+.hero.home p{color:#F6DCDA}
+.hero.home .fine{color:#E3B2B0}
+/* a darker foot so the pulse line and the join to the next section read cleanly */
+.hero.home::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:170px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(60,6,6,0) 0%,rgba(60,6,6,.42) 100%);
+}
+/* the photo is the focal point now, so the big drop illustration stands down.
+   Set --hero-photo to none and delete this line to bring it back. */
+.hero.home .art{display:none}
+/* on red the filled button goes white and the outline button turns to white rules */
+.hero.home .btn{background:#fff;color:var(--red)}
+.hero.home .btn:hover{background:var(--soft)}
+.hero.home .btn.ghost{background:transparent;color:#fff;border-color:#ffffff8c}
+.hero.home .btn.ghost:hover{background:#ffffff1f}
+.hero.home .pulse{position:absolute;left:0;bottom:0;width:100%;height:70px;opacity:.35;pointer-events:none}
+.hero.home .pulse path{
+  fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:1800;stroke-dashoffset:1800;animation:trace 3.8s ease-out .35s forwards;
+}
+@keyframes trace{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){
+  .hero.home .pulse path{animation:none;stroke-dashoffset:0}
+}
+
+.section{padding:34px 40px;background:linear-gradient(#FDFAFA,var(--bg) 180px)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.step .no{width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.step h4{font-size:15px;margin:14px 0 5px}
+.step p{margin:0;font-size:12.5px;color:var(--mut)}
+
+/* ---------- 11. login / register ---------- */
+.login{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;align-items:start}
+/* the red panel holds its own screen and stays put — only the form column scrolls */
+/* optional photo on top · line-art · a red mesh that gives the panel depth */
+.login .l{color:#fff;padding:56px 60px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;
+  position:sticky;top:var(--pb);height:calc(100vh - var(--pb));
+  background:
+    var(--auth-photo) center/cover no-repeat,
+    var(--auth-art) center right/contain no-repeat,
+    radial-gradient(620px 560px at 84% 8%,   rgba(212,78,74,.60) 0%, rgba(212,78,74,0) 64%),
+    radial-gradient(560px 640px at 4% 96%,   rgba(74,8,8,.66)    0%, rgba(74,8,8,0)    66%),
+    radial-gradient(760px 520px at 108% 96%, rgba(56,5,5,.58)    0%, rgba(56,5,5,0)    62%),
+    radial-gradient(420px 380px at 18% 6%,   rgba(232,110,106,.34) 0%, rgba(232,110,106,0) 66%),
+    var(--red)}
+/* kept light so the mesh reads through — if --auth-photo is set, raise these
+   to about .62 / .90 so the white text keeps its contrast over the photo */
+.login .l::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(160deg,rgba(150,26,24,.10),rgba(96,12,12,.34))}
+.login .l > *{position:relative;z-index:2}
+.login .l h1{font-size:42px;margin-bottom:14px}
+.login .l ul{list-style:none;padding:0;margin:30px 0 0;display:flex;flex-direction:column;gap:14px;font-size:14px;color:#F3D3D2}
+.login .l li{display:flex;gap:11px;align-items:center}
+.login .l li::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;flex:0 0 7px}
+.login .r{display:grid;place-items:center;padding:40px;min-height:calc(100vh - var(--pb))}
+.loginbox{width:min(460px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:34px}
+.loginbox h2{font-size:26px}
+.orline{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:12px;margin:22px 0}
+.orline::before,.orline::after{content:"";height:1px;background:var(--line);flex:1}
+
+/* ---------- 12. toast ---------- */
+.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(14px);
+  background:var(--deep);color:#fff;padding:13px 20px;border-radius:10px;font-size:13.5px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:120;box-shadow:0 8px 26px rgba(0,0,0,.25)}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+/* ---------- 13. overlays ---------- */
+.overlay{position:fixed;inset:0;background:#2a1211cc;display:none;place-items:center;z-index:100;padding:20px}
+.overlay.on{display:grid}
+.omodal{background:#fff;border-radius:16px;padding:28px 30px;width:min(560px,100%)}
+.omodal h3{font-size:21px}
+
+/* ---------- 14. profile photo ---------- */
+.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.photo{width:104px;height:104px;border-radius:50%;background:var(--soft);color:var(--red);
+       display:grid;place-items:center;font-family:var(--display);font-size:32px;font-weight:700;
+       overflow:hidden;border:3px solid #fff;box-shadow:0 2px 10px rgba(150,26,24,.18);flex:0 0 104px}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photorow{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.photorow .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+input[type=file]{display:none}
+
+/* ---------- 15. email preview ---------- */
+.mail{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.mail .hd{background:var(--greybg);padding:12px 16px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.mail .hd b{color:var(--ink)}
+.mail .bd{padding:22px 24px}
+.mail .bnr{background:var(--red);color:#fff;padding:16px 20px;border-radius:10px}
+.mail .bnr h4{font-size:17px;margin:0}
+.mail .bnr p{margin:4px 0 0;font-size:12.5px;opacity:.9}
+.mail table td{font-size:13px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mail .foot{font-size:11px;color:var(--mut);border-top:1px solid var(--line);padding:14px 24px;background:#FCFAFA}
+.pref{display:flex;align-items:center;gap:14px;padding:12px 0}
+.pref + .pref{border-top:1px solid var(--line)}
+.pref .t{flex:1}
+.lockon{background:var(--greenbg);color:var(--green);border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:700}
+
+/* ---------- 16. responsive ---------- */
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .side{position:static;height:auto}
+  .nav{flex-direction:row;flex-wrap:wrap}
+  .who{position:static;margin-top:14px}
+  .g4,.g3,.g2,.steps,.r2,.r3,.split,.login{grid-template-columns:1fr}
+  /* stacked on a phone the red panel is a header, not a sticky column */
+  .login .l{position:static;height:auto;padding:36px 18px}
+  .login .r{min-height:0;padding:28px 18px}
+  .wrap,.top,.section,.hero{padding-left:18px;padding-right:18px}
+  .drow{grid-template-columns:44px 1fr;row-gap:8px}
+  .ncard{grid-template-columns:1fr}
+  .hero .art{display:none}
+}
