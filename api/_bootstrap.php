@@ -211,7 +211,12 @@ function field(string $name, string $default = ''): string {
     if ($v !== '' && !mb_check_encoding($v, 'UTF-8')) {
         $v = mb_convert_encoding($v, 'UTF-8', 'Windows-1252');
     }
-    return $v;
+
+    /* trim() knows only ASCII spaces. A no-break space pasted from a phone's
+       contacts, or a stray byte-order mark, would otherwise sit unseen at the
+       end of a value and fail its rule with nothing visible to correct. The
+       browser's trim() already removes them, so the two have to agree. */
+    return preg_replace('/^[\s\p{Z}\x{FEFF}]+|[\s\p{Z}\x{FEFF}]+$/u', '', $v) ?? $v;
 }
 
 function field_int(string $name, int $default = 0): int {
@@ -385,3 +390,8 @@ function find_or_create_area(int $districtId, string $name): ?array {
         [$districtId, $name, $d['lat'], $d['lng']]);
     return row('SELECT * FROM areas WHERE id = ?', [db()->lastInsertId()]);
 }
+
+/* ---------------------------------------------------------------- rules
+   The register screen's rule book, shared by the page and the endpoint so
+   a rule is written once and enforced in both. */
+require_once __DIR__ . '/_rules.php';

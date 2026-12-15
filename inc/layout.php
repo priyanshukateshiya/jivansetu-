@@ -24,6 +24,14 @@ function drop_svg(int $size, string $fill): string {
 
 /* -------------------------------------------------------------- page open */
 
+/** A static file's URL with its modification time attached. The server sends
+    these without Cache-Control, so a browser may keep reusing an old copy for
+    days on a guess; a changed file is a changed URL, and the guess is moot. */
+function asset(string $path): string {
+    $file = __DIR__ . '/../' . $path;
+    return e($path . (is_file($file) ? '?v=' . filemtime($file) : ''));
+}
+
 function page_head(string $title, string $pageId): void {
     echo '<!DOCTYPE html>' . "\n"
        . '<html lang="en">' . "\n"
@@ -31,7 +39,7 @@ function page_head(string $title, string $pageId): void {
        . '<meta charset="utf-8">' . "\n"
        . '<meta name="viewport" content="width=device-width, initial-scale=1">' . "\n"
        . '<title>' . e($title) . '</title>' . "\n"
-       . '<link rel="stylesheet" href="css/style.css">' . "\n"
+       . '<link rel="stylesheet" href="' . asset('css/style.css') . '">' . "\n"
        . '</head>' . "\n"
        . '<body data-page="' . e($pageId) . '">' . "\n";
 }
@@ -154,7 +162,7 @@ function app_close(): void {
 function page_foot(): void {
     $flash = take_flash();
     drop_old();
-    unset($_SESSION['badfield']);
+    unset($_SESSION['badfield'], $_SESSION['errors']);
 
     $msg  = implode(' · ', array_column($flash, 'message'));
     $bad  = in_array('bad', array_column($flash, 'kind'), true);
@@ -170,6 +178,6 @@ function page_foot(): void {
        . 'filled from real rows. With SMTP switched off the mail is still composed and written to '
        . 'the email_log table — the in-app alert reaches the donor either way.</p>'
        . '</div></div>'
-       . '<script src="js/app.js"></script>' . "\n"
+       . '<script src="' . asset('js/app.js') . '"></script>' . "\n"
        . '</body></html>';
 }

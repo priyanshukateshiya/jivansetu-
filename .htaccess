@@ -47,8 +47,8 @@ DirectoryIndex index.php
   RewriteRule ^ %1.php [R=302,L]
 </IfModule>
 
-# The schema and the seed are not pages. sql/04_demo_data.sql in particular
-# would hand a visitor 800 email addresses.
+# The schema and the seed are not pages, and a seed file is one leak away from
+# handing a visitor every account row it inserts.
 <FilesMatch "\.sql$">
   <IfModule mod_authz_core.c>
     Require all denied

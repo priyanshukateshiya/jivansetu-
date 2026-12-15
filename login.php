@@ -19,29 +19,31 @@ require __DIR__ . '/inc/layout.php';
 if ($me = current_user()) redirect(home_url($me['role']));
 
 if (is_post()) {
-    $email = mb_strtolower(field('email'));
-    $pass  = (string)($_POST['password'] ?? '');
-
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Please enter a valid email address.', 400, 'lu');
-    if ($pass === '')                               fail('Please enter your password.', 400, 'lp');
+    /* The field rules live in api/_rules.php, shared with api/login.php, and
+       come back all at once: an empty email and an empty password are two
+       messages from one click, each under its own box. */
+    [$errors, $v] = validate_login();
+    if ($errors) page_fail_fields($errors);
 
     /* the same small delay on every attempt, right or wrong, so timing cannot
        be used to find out whether an email exists */
     usleep(random_int(120000, 260000));
 
-    $u = row('SELECT * FROM users WHERE email = ?', [$email]);
+    $u = row('SELECT * FROM users WHERE email = ?', [$v['email']]);
 
-    if (!$u || !password_verify($pass, $u['password_hash'])) {
-        fail('Email or password is not correct.', 401, 'lp');
+    /* One message for a wrong email and a wrong password. It outlines both
+       boxes and sits under the second, so the form never hints at which. */
+    if (!$u || !password_verify($v['password'], $u['password_hash'])) {
+        page_fail_fields(['login' => 'Email or password is not correct.']);
     }
     if ($u['status'] === 'blocked') {
-        fail('This account has been blocked. Please contact the administrator.', 403);
+        page_fail_fields(['login' => 'This account has been blocked. Please contact the administrator.']);
     }
 
     /* rehash if the cost factor has moved on since this account was created */
     if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
         run('UPDATE users SET password_hash = ? WHERE id = ?',
-            [password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
+            [password_hash($v['password'], PASSWORD_DEFAULT), $u['id']]);
     }
 
     $next = $_SESSION['next'] ?? null;
@@ -72,7 +74,9 @@ page_head('Log in — JivanSetu', 'login');
     </div>
 
     <div class="r">
-      <form class="loginbox" method="post" action="login.php">
+      <!-- novalidate: js/app.js answers under every box at once instead of the
+           browser's one popup at a time; api/_rules.php is what decides. -->
+      <form class="loginbox" method="post" action="login.php" novalidate>
         <?= csrf_field() ?>
         <h2>Welcome back</h2>
         <p class="sub" style="margin:6px 0 22px">Log in to continue to your dashboard.</p>
@@ -80,8 +84,9 @@ page_head('Log in — JivanSetu', 'login');
         <div class="row" style="gap:16px">
           <div>
             <label class="f" for="lu">Email address</label>
-            <input id="lu" name="email" type="email" autocomplete="username"
-                   value="<?= e(old('email')) ?>"<?= $bad === 'lu' ? ' autofocus' : '' ?>>
+            <input id="lu" name="email" type="email" required maxlength="190" autocomplete="username"
+                   value="<?= e(old('email')) ?>"<?= err_attrs('lu', 'login') ?><?= $bad === 'lu' ? ' autofocus' : '' ?>>
+            <?= err_slot('lu') ?>
           </div>
           <div>
             <div style="display:flex;align-items:baseline;gap:10px">
@@ -90,20 +95,12 @@ page_head('Log in — JivanSetu', 'login');
                       style="background:none;border:0;color:var(--red);font:inherit;font-size:12px;
                              font-weight:600;text-decoration:underline;padding:0">Forgot password?</button>
             </div>
-            <input id="lp" name="password" type="password" autocomplete="current-password"<?= $bad === 'lp' ? ' autofocus' : '' ?>>
+            <input id="lp" name="password" type="password" required autocomplete="current-password"<?= err_attrs('lp', 'login') ?><?= in_array($bad, ['lp', 'login'], true) ? ' autofocus' : '' ?>>
+            <?= err_slot('lp') ?>
+            <?= err_slot('login') ?>
           </div>
         </div>
         <button class="btn" style="width:100%;margin-top:20px" data-busy="Checking…">Log in</button>
-
-        <div class="orline">demo accounts</div>
-        <table style="font-size:12.5px">
-          <tbody>
-            <tr><td>Requester</td><td class="num">priyanshu@example.com</td></tr>
-            <tr><td>Donor</td><td class="num">rahul@example.com</td></tr>
-            <tr><td>Administrator</td><td class="num">kateshiyapriyanshu8@gmail.com</td></tr>
-          </tbody>
-        </table>
-        <p class="sub" style="margin-top:8px">Password for every seeded account: <b>jivansetu</b></p>
 
         <div class="swap">New to JivanSetu? <button type="button" data-href="register.php">Create an account</button></div>
       </form>

@@ -19,103 +19,35 @@ require __DIR__ . '/inc/layout.php';
 
 if ($me = current_user()) redirect(home_url($me['role']));
 
-/* The "Other — not listed" option posts this, never its label. A sentinel made
-   of an em dash would have to survive the browser's encoding, the form post and
-   a string compare intact before a user from an unseeded town could sign up. */
-const OTHER_PLACE = '__other__';
-
 if (is_post()) {
-    $role = field('role', 'donor');
-    if (!in_array($role, ['donor', 'requester'], true)) {
-        fail('Choose whether you are registering as a donor or a requester.', 400, 'role');
-    }
+    /* Every rule lives in api/_rules.php, shared with the endpoint, and it
+       answers with all of its complaints at once rather than the first one it
+       meets — which is what lets the form below show them together. */
+    [$errors, $v] = validate_registration();
+    if ($errors) page_fail_fields($errors);
 
-    $name = field('name');
-    if ($name === '' || mb_strlen($name) < 2) fail('Please enter your full name.', 400, 'rgName');
-    if (mb_strlen($name) > 120)               fail('That name is too long.', 400, 'rgName');
-
-    $ageRaw = field('age');
-    if (!preg_match('/^\d{1,3}$/', $ageRaw)) fail('Please enter your age in years.', 400, 'rgAge');
-    $age = (int)$ageRaw;
-
-    $minAge = setting_int('donor_min_age', 18);
-    $maxAge = setting_int('donor_max_age', 65);
-    if ($role === 'donor' && ($age < $minAge || $age > $maxAge)) {
-        fail("Donors must be between {$minAge} and {$maxAge} years old.", 400, 'rgAge');
-    }
-    if ($age < 1 || $age > 120) fail('Please enter a real age.', 400, 'rgAge');
-
-    $email = mb_strtolower(field('email'));
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        fail('Please enter a valid email address — alerts are sent here.', 400, 'rgEmail');
-    }
-
-    $phone = preg_replace('/\D/', '', field('phone'));
-    if (strlen($phone) !== 10) fail('Please enter a 10-digit mobile number.', 400, 'rgPhone');
-
-    $pass  = (string)($_POST['password'] ?? '');
-    $pass2 = (string)($_POST['password2'] ?? '');
-    if (strlen($pass) < 6) fail('Password must be at least 6 characters.', 400, 'rgPass');
-    if ($pass !== $pass2)  fail('The two passwords do not match.', 400, 'rgPass2');
-
-    if (empty($_POST['terms'])) fail('Please tick the confirmation box to continue.', 400, 'rgTerms');
-
-    /* ---------------------------------------------------------- blood group */
-    $group = null;
-    if ($role === 'donor') {
-        $group = bg_norm(field('group', 'B+'));
-        if (!bg_valid($group)) fail('Please pick your blood group.', 400, 'rgGroup');
-    }
-
-    /* ------------------------------------------------------------- location */
-    $stateName = field('state');
-    $district  = field('district');
-    $area      = field('area');
-    if ($district === OTHER_PLACE || $district === '') $district = field('district_other');
-    if ($area === OTHER_PLACE || $area === '')         $area     = field('area_other');
-
-    if ($stateName === '') fail('Please pick your state.', 400, 'rgState');
-    if ($district === '')  fail('Please type your district.', 400, 'rgDistrictOther');
-    if ($area === '')      fail('Please type your city or area.', 400, 'rgAreaOther');
-
-    $d = find_or_create_district($stateName, $district);
-    if (!$d) fail('Could not save that district. Try again.', 400, 'rgDistrict');
-    $a = find_or_create_area((int)$d['id'], $area);
-    if (!$a) fail('Could not save that city or area. Try again.', 400, 'rgCity');
-
-    /* --------------------------------------------------- last donation date
-       Free text, because asking for a date picker at a hospital counter is not
-       realistic. Anything strtotime understands works; blank means never. */
-    $lastDonation = null;
-    $lastRaw = field('lastDonation');
-    if ($role === 'donor' && $lastRaw !== '') {
-        $ts = strtotime($lastRaw);
-        if ($ts === false) {
-            fail('Could not read that donation date. Try a form like “12 Jul 2026”, or leave it blank.', 400, 'rgLast');
-        }
-        if ($ts > time()) fail('The last donation date cannot be in the future.', 400, 'rgLast');
-        $lastDonation = date('Y-m-d', $ts);
-    }
-
-    /* ------------------------------------------------------------- write */
-    if (scalar('SELECT id FROM users WHERE email = ?', [$email])) {
-        fail('An account with that email already exists. Try logging in instead.', 409, 'rgEmail');
-    }
+    /* A district or area typed under "Other — not listed" becomes a row here,
+       so somebody from a town we never seeded can register on day one and the
+       list grows from real sign-ups. */
+    $d = find_or_create_district($v['state'], $v['district']);
+    if (!$d) page_fail_fields(['rgDistrict' => 'Could not save that district. Try again.']);
+    $a = find_or_create_area((int)$d['id'], $v['area']);
+    if (!$a) page_fail_fields(['rgCity' => 'Could not save that city or area. Try again.']);
 
     run('INSERT INTO users
            (role, name, initials, age, email, phone, password_hash, blood_group,
             district_id, area_id, lat, lng, last_donation_date, is_available, email_alerts, status)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,\'active\')',
-        [$role, $name, initials_of($name), $age, $email, $phone,
-         password_hash($pass, PASSWORD_DEFAULT), $group,
-         (int)$d['id'], (int)$a['id'], $a['lat'], $a['lng'], $lastDonation]);
+        [$v['role'], $v['name'], initials_of($v['name']), $v['age'], $v['email'], $v['phone'],
+         password_hash($v['password'], PASSWORD_DEFAULT), $v['group'],
+         (int)$d['id'], (int)$a['id'], $a['lat'], $a['lng'], $v['last_donation']]);
 
     $id = (int)db()->lastInsertId();
-    log_activity($id, 'register', $role, $email);
+    log_activity($id, 'register', $v['role'], $v['email']);
 
-    $place = $a['name'] . ', ' . $d['name'] . ', ' . $stateName;
-    flash($role === 'donor'
-        ? 'Account created for ' . bg_disp($group) . ' in ' . $place . '. Log in to see requests matching you.'
+    $place = $a['name'] . ', ' . $d['name'] . ', ' . $v['state'];
+    flash($v['role'] === 'donor'
+        ? 'Account created for ' . bg_disp($v['group']) . ' in ' . $place . '. Log in to see requests matching you.'
         : 'Account created. Log in to raise your first blood request.');
     redirect('login.php');
 }
@@ -125,6 +57,8 @@ $states   = array_column(rows('SELECT DISTINCT state FROM districts ORDER BY sta
 $role     = old('role', 'donor');
 $stateSel = old('state', 'Gujarat');
 $bad      = bad_field();
+$minAge   = setting_int('donor_min_age', 18);
+$maxAge   = setting_int('donor_max_age', 65);
 
 page_head('Register — JivanSetu', 'register');
 ?>
@@ -144,7 +78,12 @@ page_head('Register — JivanSetu', 'register');
     </div>
 
     <div class="r">
-      <form class="loginbox" style="width:min(560px,100%)" method="post" action="register.php">
+      <!-- novalidate: js/app.js reports every field at once, which the browser's
+           own one-bubble-at-a-time popups would interrupt. The constraints stay
+           on the inputs — they describe the field to assistive tech, and
+           api/_rules.php is what actually decides. -->
+      <form class="loginbox" style="width:min(560px,100%)" method="post" action="register.php" novalidate
+            data-minage="<?= (int)$minAge ?>" data-maxage="<?= (int)$maxAge ?>">
         <?= csrf_field() ?>
         <h2>Register</h2>
         <p class="sub" style="margin:6px 0 22px">Fill in your details to join the network.</p>
@@ -162,65 +101,86 @@ page_head('Register — JivanSetu', 'register');
 
         <div class="row r2" style="margin-top:18px">
           <div><label class="f" for="rgName">Full name</label>
-            <input id="rgName" name="name" placeholder="Rahul Vyas" value="<?= e(old('name')) ?>"<?= $bad === 'rgName' ? ' autofocus' : '' ?>></div>
+            <input id="rgName" name="name" required minlength="2" maxlength="120" placeholder="Rahul Vyas"
+                   value="<?= e(old('name')) ?>"<?= err_attrs('rgName') ?><?= $bad === 'rgName' ? ' autofocus' : '' ?>>
+            <?= err_slot('rgName') ?></div>
           <div><label class="f" for="rgAge">Age</label>
-            <input id="rgAge" name="age" placeholder="24" inputmode="numeric" value="<?= e(old('age')) ?>"<?= $bad === 'rgAge' ? ' autofocus' : '' ?>></div>
+            <input id="rgAge" name="age" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3"
+                   title="Your age in years" placeholder="24"
+                   value="<?= e(old('age')) ?>"<?= err_attrs('rgAge') ?><?= $bad === 'rgAge' ? ' autofocus' : '' ?>>
+            <?= err_slot('rgAge') ?>
+            <div class="hint" data-donoronly>Donors must be <?= (int)$minAge ?>-<?= (int)$maxAge ?> years old</div></div>
         </div>
 
         <div class="row r2" style="margin-top:18px">
           <div><label class="f" for="rgEmail">Email address</label>
-            <input id="rgEmail" name="email" type="email" placeholder="you@example.com" value="<?= e(old('email')) ?>"<?= $bad === 'rgEmail' ? ' autofocus' : '' ?>></div>
+            <input id="rgEmail" name="email" type="email" required maxlength="190" placeholder="you@example.com"
+                   value="<?= e(old('email')) ?>"<?= err_attrs('rgEmail') ?><?= $bad === 'rgEmail' ? ' autofocus' : '' ?>>
+            <?= err_slot('rgEmail') ?></div>
           <div><label class="f" for="rgPhone">Mobile number</label>
-            <input id="rgPhone" name="phone" inputmode="numeric" placeholder="9714189844" value="<?= e(old('phone')) ?>"<?= $bad === 'rgPhone' ? ' autofocus' : '' ?>>
+            <input id="rgPhone" name="phone" required inputmode="numeric" maxlength="15"
+                   title="10 digits, starting with 6, 7, 8 or 9" placeholder="9714189844"
+                   value="<?= e(old('phone')) ?>"<?= err_attrs('rgPhone') ?><?= $bad === 'rgPhone' ? ' autofocus' : '' ?>>
+            <?= err_slot('rgPhone') ?>
             <div class="hint" data-phonehint>Shared with a family only after you accept a request</div></div>
         </div>
 
         <div style="margin-top:18px" data-donoronly>
           <label class="f">Blood group</label>
           <?= chip_row('group', old('group', 'B+')) ?>
+          <?= err_slot('rgGroup') ?>
         </div>
 
         <div class="row r2" style="margin-top:18px">
           <div><label class="f" for="rgState">State</label>
-            <select id="rgState" name="state">
+            <select id="rgState" name="state" required<?= err_attrs('rgState') ?>>
               <?php foreach ($states as $s): ?>
                 <option<?= $s === $stateSel ? ' selected' : '' ?>><?= e($s) ?></option>
               <?php endforeach; ?>
             </select>
+            <?= err_slot('rgState') ?>
             <div class="hint">Districts and areas load for the state you pick</div></div>
           <div><label class="f" for="rgDistrict">District</label>
-            <select id="rgDistrict" name="district" data-selected="<?= e(old('district')) ?>">
+            <select id="rgDistrict" name="district" required data-selected="<?= e(old('district')) ?>"<?= err_attrs('rgDistrict') ?>>
               <option value="">Loading districts…</option>
             </select>
-            <input id="rgDistrictOther" name="district_other" placeholder="Type your district"
-                   style="display:none;margin-top:8px" value="<?= e(old('district_other')) ?>"></div>
+            <input id="rgDistrictOther" name="district_other" placeholder="Type your district" maxlength="80"
+                   disabled style="display:none;margin-top:8px" value="<?= e(old('district_other')) ?>"<?= err_attrs('rgDistrict') ?>>
+            <?= err_slot('rgDistrict') ?></div>
         </div>
 
         <div class="row r2" style="margin-top:18px">
           <div><label class="f" for="rgCity">City / area</label>
-            <select id="rgCity" name="area" data-selected="<?= e(old('area')) ?>">
+            <select id="rgCity" name="area" required data-selected="<?= e(old('area')) ?>"<?= err_attrs('rgCity') ?>>
               <option value="">Pick a district first</option>
             </select>
-            <input id="rgAreaOther" name="area_other" placeholder="Type your city or area"
-                   style="display:none;margin-top:8px" value="<?= e(old('area_other')) ?>">
+            <input id="rgAreaOther" name="area_other" placeholder="Type your city or area" maxlength="120"
+                   disabled style="display:none;margin-top:8px" value="<?= e(old('area_other')) ?>"<?= err_attrs('rgCity') ?>>
+            <?= err_slot('rgCity') ?>
             <div class="hint">Sets the coordinates used to measure distance from a hospital</div></div>
           <div data-donoronly><label class="f" for="rgLast">Last donation date</label>
-            <input id="rgLast" name="lastDonation" placeholder="12 Jul 2026 — leave blank if never"
-                   value="<?= e(old('lastDonation')) ?>"<?= $bad === 'rgLast' ? ' autofocus' : '' ?>>
+            <input id="rgLast" name="lastDonation" maxlength="40" placeholder="12 Jul 2026 — leave blank if never"
+                   value="<?= e(old('lastDonation')) ?>"<?= err_attrs('rgLast') ?><?= $bad === 'rgLast' ? ' autofocus' : '' ?>>
+            <?= err_slot('rgLast') ?>
             <div class="hint">Used for the <?= setting_int('donation_interval_days', 90) ?>-day eligibility check</div></div>
         </div>
 
         <div class="row r2" style="margin-top:18px">
           <div><label class="f" for="rgPass">Password</label>
-            <input id="rgPass" name="password" type="password" placeholder="At least 6 characters" autocomplete="new-password"></div>
+            <input id="rgPass" name="password" type="password" required minlength="6" maxlength="72"
+                   placeholder="At least 6 characters" autocomplete="new-password"<?= err_attrs('rgPass') ?>>
+            <?= err_slot('rgPass') ?></div>
           <div><label class="f" for="rgPass2">Confirm password</label>
-            <input id="rgPass2" name="password2" type="password" placeholder="Re-enter password" autocomplete="new-password"></div>
+            <input id="rgPass2" name="password2" type="password" required minlength="6" maxlength="72"
+                   placeholder="Re-enter password" autocomplete="new-password"<?= err_attrs('rgPass2') ?>>
+            <?= err_slot('rgPass2') ?></div>
         </div>
 
         <label class="consent" style="margin-top:20px">
-          <input type="checkbox" name="terms" value="1" id="rgTerms"<?= old('terms') ? ' checked' : '' ?>>
+          <input type="checkbox" name="terms" value="1" id="rgTerms" required<?= err_attrs('rgTerms') ?><?= old('terms') ? ' checked' : '' ?>>
           <span>I confirm the details above are correct and I agree to be contacted about matching blood requests near me.</span>
         </label>
+        <?= err_slot('rgTerms') ?>
 
         <button class="btn" style="width:100%;margin-top:20px" data-busy="Creating your account…">Create account</button>
         <div class="swap">Already have an account? <button type="button" data-href="login.php">Log in</button></div>

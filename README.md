@@ -24,15 +24,19 @@ npm, no build step — the only PHP extensions used are PDO MySQL, mbstring and
 GD, all of which Laragon enables by default.
 
 1. Start **Apache** and **MySQL** in Laragon.
-2. Import the four SQL files **in order** — schema, locations, reference data,
-   demo data:
+2. Import the three SQL files **in order** — schema, locations, reference data:
 
    ```
    mysql -u root < sql/01_schema.sql
    mysql -u root < sql/02_locations.sql
    mysql -u root < sql/03_seed.sql
-   mysql -u root < sql/04_demo_data.sql
    ```
+
+   That leaves the districts/areas list, the policy settings, the transfusion
+   chart and one admin account — `kateshiyapriyanshu8@gmail.com`, password
+   `jivansetu`. Change that password on `admin-profile.php` the first time you
+   log in. There are no donors or requesters until people register themselves
+   through `register.php`.
 
 3. If your MySQL user or password is not Laragon's default, change it in
    `api/config.php` — that is the only file with connection settings in it.
@@ -63,13 +67,13 @@ Requires **PHP 8.1+** with PDO MySQL, mbstring, GD and OpenSSL.
 
 Create a database and user in cPanel/Plesk, then import in this order:
 
-    sql/01_schema.sql → 02_locations.sql → 03_seed.sql → 04_demo_data.sql
+    sql/01_schema.sql → 02_locations.sql → 03_seed.sql
 
 `01_schema.sql` begins with `CREATE DATABASE jivansetu`. Hosting panels prefix
 your account name to the database they create for you, so it will really be
 something like `abcd1234_jivansetu`. Either import through phpMyAdmin with that
 database already selected and the `CREATE DATABASE`/`USE` lines removed, or
-search-and-replace `` `jivansetu` `` with the real name in all four files first.
+search-and-replace `` `jivansetu` `` with the real name in all three files first.
 
 ### 3. Create `.env` on the host
 

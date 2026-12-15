@@ -178,6 +178,17 @@ input[type="checkbox"]{width:16px;height:16px;padding:0;accent-color:var(--red);
 .okmsg.on{display:block}
 .okmsg.bad{color:var(--red);background:var(--soft);border-color:#E7CFCE}
 .hint{font-size:11.5px;color:var(--mut);margin-top:6px}
+
+/* ------------------------------------------------------- field complaints
+   One message per input, sitting under the input it is about, so a form with
+   five things wrong says all five at once instead of one browser bubble at a
+   time. The red border is what the eye finds; the sentence is what fixes it. */
+.ferr{display:none;font-size:12px;font-weight:600;color:var(--red);margin-top:6px}
+.ferr.on{display:block}
+input.bad,select.bad{border-color:var(--red);background:#FFFCFC}
+input.bad:focus,select.bad:focus{box-shadow:0 0 0 3px #961a1826}
+input[type="checkbox"].bad{outline:2px solid var(--red);outline-offset:2px}
+.chips.bad{outline:1px solid var(--red);outline-offset:5px;border-radius:var(--rs)}
 .swap{text-align:center;font-size:13px;color:var(--mut);margin-top:18px}
 .swap button{background:none;border:0;color:var(--red);font:inherit;font-weight:700;text-decoration:underline;padding:0}
 
@@ -392,8 +403,9 @@ input[type=file]{display:none}
   .nav{flex-direction:row;flex-wrap:wrap}
   .who{position:static;margin-top:14px}
   .g4,.g3,.g2,.steps,.r2,.r3,.split,.login{grid-template-columns:1fr}
-  /* stacked on a phone the red panel is a header, not a sticky column */
-  .login .l{position:static;height:auto;padding:36px 18px}
+  /* stacked on a phone the red panel is a header, not a sticky column — but it
+     stays positioned, or its ::after overlay escapes and covers the form */
+  .login .l{position:relative;top:auto;height:auto;padding:36px 18px}
   .login .r{min-height:0;padding:28px 18px}
   .wrap,.top,.section,.hero{padding-left:18px;padding-right:18px}
   .drow{grid-template-columns:44px 1fr;row-gap:8px}

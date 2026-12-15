@@ -1,6 +1,6 @@
-# The schema, the location tree and the demo seed. Useful at the command line
-# and to a reader of the repository; not something to serve over HTTP, since
-# 04_demo_data.sql contains every seeded account's email address.
+# The schema, the location tree and the reference seed. Useful at the command
+# line and to a reader of the repository; not something to serve over HTTP —
+# 03_seed.sql carries the admin account's email and password hash.
 
 <IfModule mod_authz_core.c>
   Require all denied

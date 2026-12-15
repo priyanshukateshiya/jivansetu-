@@ -11,11 +11,15 @@
 require_once __DIR__ . '/_bootstrap.php';
 require_post();
 
-$email = mb_strtolower(field('email'));
-$pass  = (string)(input()['password'] ?? '');
-
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Please enter a valid email address.', 400, 'lu');
-if ($pass === '')                               fail('Please enter your password.', 400, 'lp');
+/* the field rules are shared with login.php (api/_rules.php) and all of them
+   come back together; `error` and `field` stay for callers reading only one */
+[$errors, $v] = validate_login();
+if ($errors) {
+    json_out(['ok' => false, 'error' => (string)reset($errors),
+              'field' => (string)array_key_first($errors), 'errors' => $errors], 400);
+}
+$email = $v['email'];
+$pass  = $v['password'];
 
 /* a small delay on every attempt, right or wrong, so timing does not leak
    whether the email exists */

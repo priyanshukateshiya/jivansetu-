@@ -42,3 +42,19 @@ INSERT INTO `blood_compatibility` (`recipient_group`,`donor_group`) VALUES
   ('AB-','AB-'),('AB-','A-'), ('AB-','B-'), ('AB-','O-'),
   ('O+','O+'),  ('O+','O-'),
   ('O-','O-');
+
+/* ----------------------------------------------------------- first admin
+   register.php only ever creates a donor or a requester, so without a row
+   here a fresh install has no way into the admin side at all. This is the
+   one account the system cannot bootstrap for itself.
+   INSERT IGNORE, not a plain INSERT: re-running this file on a live database
+   must not reset a password the admin has since changed.
+   The password is "jivansetu" — change it on admin-profile.php after the
+   first login. */
+INSERT IGNORE INTO `users`
+  (`role`,`name`,`initials`,`age`,`email`,`phone`,`password_hash`,
+   `blood_group`,`district_id`,`area_id`,`lat`,`lng`,`last_donation_date`,
+   `is_available`,`email_alerts`,`status`,`created_at`) VALUES
+  ('admin','Kateshiya Priyanshu','KP',28,'kateshiyapriyanshu8@gmail.com','8401368370',
+   '$2y$10$h5GpbQEciPrNx7KgtcywVurjmBjrxp5KCYC31kLHFFb45BuTNKatW',
+   NULL,27,192,22.326874,70.719430,NULL,1,1,'active',NOW());

@@ -118,11 +118,54 @@ function drop_old(): void { unset($_SESSION['old']); }
 /** Which input a failed validation pointed at, so the page can focus it. */
 function bad_field(): string { return (string)($_SESSION['badfield'] ?? ''); }
 
+/* ------------------------------------------------------- field complaints
+   A failed post comes back carrying one message per input that was wrong, so
+   the form can show all of them at once instead of asking the person to
+   discover them one submit at a time. js/app.js writes into the same slots
+   before the post is ever made; these two are deliberately the same shape. */
+
+/** Every complaint from the last failed post, keyed by input id. */
+function field_errors(): array { return (array)($_SESSION['errors'] ?? []); }
+
+/** The complaint about one input, or '' when it was fine. */
+function field_error(string $id): string { return (string)(field_errors()[$id] ?? ''); }
+
+/** What a failed input wears: the red border, and links to its messages. More
+    than one id when a message covers several inputs — "email or password is
+    not correct" belongs to both boxes, and must not point at either one. */
+function err_attrs(string ...$ids): string {
+    $bad = false;
+    foreach ($ids as $id) $bad = $bad || field_error($id) !== '';
+    $a = ' aria-describedby="' . e(implode(' ', array_map(fn ($id) => 'e-' . $id, $ids))) . '"';
+    return $bad ? ' class="bad" aria-invalid="true"' . $a : $a;
+}
+
+/** The message slot under an input. Always rendered, empty when there is
+    nothing to say, because the browser fills the same element later. */
+function err_slot(string $id): string {
+    $m = field_error($id);
+    return '<p class="ferr' . ($m === '' ? '' : ' on') . '" id="e-' . e($id)
+         . '" data-err="' . e($id) . '">' . e($m) . '</p>';
+}
+
 /* -------------------------------------------------------------- failure
    fail() in api/_bootstrap.php routes here when HTML_PAGE is on. A failed
    POST goes back to the form it came from with the message and the typed
    values; anything else gets a plain page, because there is no form to return
    to. */
+
+/**
+ * Send a failed post back to its form carrying every complaint it collected,
+ * keyed by input id. Each one is shown under its own input by err_slot(), so
+ * there is deliberately no summary toast as well — a count at the bottom of
+ * the screen tells the person nothing the form is not already showing them.
+ */
+function page_fail_fields(array $errors): never {
+    keep_input();
+    $_SESSION['errors']   = $errors;
+    $_SESSION['badfield'] = (string)array_key_first($errors);
+    redirect($_SERVER['REQUEST_URI'] ?? 'index.php');
+}
 
 function page_fail(string $message, int $code = 400, ?string $field = null): never {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

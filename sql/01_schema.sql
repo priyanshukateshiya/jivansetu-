@@ -1,6 +1,6 @@
 /* ============================================================================
    JivanSetu — database schema
-   MySQL 8.x  ·  run this first, then 02_locations.sql, 03_seed.sql, 04_demo_data.sql
+   MySQL 8.x  ·  run this first, then 02_locations.sql, then 03_seed.sql
 
    Design notes that matter:
 
